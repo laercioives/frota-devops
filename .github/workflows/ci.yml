@@ -47,4 +47,3 @@ jobs:
       - name: Limpar ambiente
         if: always()
         run: docker compose down -v
-EOF
