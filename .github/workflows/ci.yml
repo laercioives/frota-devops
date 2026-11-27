@@ -1,0 +1,50 @@
+name: CI - Build e Teste com Docker
+
+# Quando o pipeline será acionado
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-and-test:
+    name: Construir e Validar Containers
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Baixa o código do seu repositório para a máquina virtual do GitHub
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      # 2. Valida se a sintaxe do docker-compose.yml está correta
+      - name: Validar configuração do Docker Compose
+        run: docker compose config
+
+      # 3. Constrói as imagens e sobe os containers (MySQL + FastAPI)
+      - name: Subir aplicação com Docker Compose
+        run: docker compose up --build -d
+
+      # 4. Aguarda alguns segundos e testa se a API está respondendo (HTTP 200)
+      - name: Testar saúde da API e Frontend
+        run: |
+          echo "Aguardando serviços estabilizarem..."
+          sleep 10
+          docker compose ps
+          
+          echo "Testando rota principal (Frontend)..."
+          curl --fail http://localhost:8000/
+          
+          echo "Testando rota da API (Listar Veículos)..."
+          curl --fail http://localhost:8000/api/veiculos
+
+      # 5. Exibe logs caso algum passo anterior falhe (ótimo para debug)
+      - name: Exibir logs em caso de falha
+        if: failure()
+        run: docker compose logs
+
+      # 6. Derruba os containers ao final do teste
+      - name: Limpar ambiente
+        if: always()
+        run: docker compose down -v
+EOF
